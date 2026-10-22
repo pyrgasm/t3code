@@ -481,6 +481,7 @@ import {
 import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransition";
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
+import { keepsFullHistory, withKeepFullHistory } from "./chat/resumeCompactChip";
 import {
   isCompactCommandMessage,
   type LocalThreadErrorEntry,
@@ -3092,18 +3093,10 @@ export default function ChatView(props: ChatViewProps) {
   const resumeCompactionAvailable = useDeadlinePassed(resumeCompactionDeadlineMs);
   const resumeCompactionTokens =
     activeContextWindow && resumeCompactionAvailable ? activeContextWindow.usedTokens : null;
-  // Threads whose Compact chip is turned on; it starts off, so a stale thread
-  // sends full history unless the user opts in to compacting first.
   const [compactThreadKeys, setCompactThreadKeys] = useState<ReadonlySet<string>>(() => new Set());
-  const keepFullHistory = !compactThreadKeys.has(routeThreadKey);
+  const keepFullHistory = keepsFullHistory(compactThreadKeys, routeThreadKey);
   const setKeepFullHistory = (threadKey: string, keep: boolean) => {
-    setCompactThreadKeys((current) => {
-      if (current.has(threadKey) !== keep) return current;
-      const next = new Set(current);
-      if (keep) next.delete(threadKey);
-      else next.add(threadKey);
-      return next;
-    });
+    setCompactThreadKeys((current) => withKeepFullHistory(current, threadKey, keep));
   };
   // While a question, approval or queued edit owns the composer, its text belongs to that, not the next send.
   const freshSessionCommandAvailable =
