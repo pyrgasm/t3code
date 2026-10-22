@@ -1615,7 +1615,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       providerEntryByInstanceId={props.providerEntryByInstanceId}
     />
   );
-  const activityTime = <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />;
+  const activityTime = (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="text-muted-foreground/55">
+        Created: <RelativeTimeLabel timestamp={thread.createdAt} />
+      </span>
+      <span aria-hidden className="text-muted-foreground/35">
+        •
+      </span>
+      <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
+    </span>
+  );
   const runningSubagents = thread.runningSubagentCount ?? 0;
   const subagentsLabel = gt`${plural(
     { count: runningSubagents },
