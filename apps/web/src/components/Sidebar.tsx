@@ -301,6 +301,11 @@ import {
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
+import {
+  PINNED_SHELF_EXPANDED_KEY,
+  pinnedShelfRows,
+  SidebarPinnedShelfHeader,
+} from "./sidebar/pinnedShelf";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -557,6 +562,11 @@ function useSidebarThreads(input: {
   );
   // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
   const snoozeWakeClock = useSnoozeWakeClock(threads);
+  const [pinnedShelfExpanded, setPinnedShelfExpanded] = useLocalStorage(
+    PINNED_SHELF_EXPANDED_KEY,
+    false,
+    Schema.Boolean,
+  );
   const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
     SETTLED_SHELF_EXPANDED_KEY,
     false,
@@ -635,6 +645,11 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
   } = shelves;
+  const visiblePinnedThreads = pinnedShelfRows(
+    pinnedThreads,
+    pinnedShelfExpanded,
+    (thread) => threadShellKey(thread) === routeRowThreadKey,
+  );
   const projectFolders =
     folderGroups === null
       ? null
@@ -663,7 +678,7 @@ function useSidebarThreads(input: {
           };
         });
   const orderedThreads = [
-    ...pinnedThreads,
+    ...visiblePinnedThreads,
     ...(projectFolders === null
       ? activeThreads
       : projectFolders.flatMap((folder) => folder.threads)),
@@ -705,6 +720,9 @@ function useSidebarThreads(input: {
         scopeKey: current.scopeKey,
         count: current.count + THREAD_LIST_SETTLED_PAGE_COUNT,
       })),
+    pinnedShelfExpanded,
+    togglePinnedShelf: () => setPinnedShelfExpanded((value) => !value),
+    visiblePinnedThreads,
     settledShelfExpanded,
     toggleSettledShelf: () => setSettledShelfExpanded((value) => !value),
     snoozedShelfExpanded,
@@ -1430,6 +1448,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     olderSettledFailed,
     hiddenSettledCount,
     showMoreSettled,
+    pinnedShelfExpanded,
+    togglePinnedShelf,
+    visiblePinnedThreads,
     settledShelfExpanded,
     toggleSettledShelf,
     snoozedShelfExpanded,
@@ -1473,7 +1494,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
     useSidebarOutlines({
       sections: [
-        ["pinned", pinnedThreads],
+        ["pinned", visiblePinnedThreads],
         ["active", projectFolders === null ? activeThreads : []],
         ["working", workingShelfExpanded ? visibleWorkingThreads : []],
         ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
@@ -2473,7 +2494,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       return [];
     }
     const items: SidebarListItem[] = [{ kind: "marker", marker: "pinned-header" }];
-    const pinnedRows = rowsOf(pinnedThreads, "pinned");
+    const pinnedRows = rowsOf(visiblePinnedThreads, "pinned");
     items.push(...pinnedRows);
     items.push({ kind: "marker", marker: "pinned-divider" });
     const activeRows = rowsOf(activeThreads, "active");
@@ -4154,6 +4175,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onFileDropDraft={handleFileDrop}
                       />,
                     ];
+                    // Outside the sortable items, so the drag layout that starts
+                    // at the pinned boundary never measures it.
+                    if (pinnedThreads.length > 0) {
+                      items.push(
+                        <SidebarPinnedShelfHeader
+                          key="pinned-shelf-header"
+                          count={pinnedThreads.length}
+                          expanded={pinnedShelfExpanded}
+                          onToggle={togglePinnedShelf}
+                          dragging={from !== null}
+                          isDropTarget={dragTargetSection === "pinned"}
+                        />,
+                      );
+                    }
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);
@@ -4309,7 +4344,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               key="pinned-header"
                               marker="pinned-header"
                               label={gt({ context: "sidebar section" })`Pinned`}
-                              visible={from !== null}
+                              visible={from !== null && pinnedThreads.length === 0}
                               isDropTarget={dragTargetSection === "pinned"}
                             />,
                           );
