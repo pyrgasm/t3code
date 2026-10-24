@@ -1,11 +1,38 @@
 // @effect-diagnostics nodeBuiltinImport:off - reads the upstream file the labels are mounted in.
 import * as NodeFS from "node:fs";
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-import { CreatedAndLastTime } from "./customRowLabels";
+import {
+  CreatedAndLastTime,
+  hasThreadPreview,
+  ThreadPreview,
+} from "./customRowLabels";
 
 const threadRow = NodeFS.readFileSync(new URL("./SidebarThreadRow.tsx", import.meta.url), "utf8");
+
+describe("thread row message preview", () => {
+  it("replaces the branch item with the last message, or the error that stopped the thread", () => {
+    expect(threadRow).toMatch(
+      /showsPreview\) \{[\s\S]{0,400}<ThreadPreview message=\{previewMessage\} error=\{previewError\} \/>/,
+    );
+    expect(threadRow).toMatch(/previewMessage = thread\.source\.latestVisibleMessage/);
+
+    const reply = { role: "assistant", text: "Storm shrinks in 90s." };
+    const error = { text: "Usage limit reached", usageLimit: true };
+    expect(hasThreadPreview(null, null)).toBe(false);
+    expect(hasThreadPreview({ role: "assistant", text: "" }, null)).toBe(false);
+    expect(hasThreadPreview(reply, null)).toBe(true);
+    expect(hasThreadPreview(null, error)).toBe(true);
+
+    const text = (node: ReactElement) => renderToStaticMarkup(node).replace(/<[^>]+>/g, "");
+    expect(text(<ThreadPreview message={{ role: "user", text: "Fix loot" }} error={null} />)).toBe(
+      "You: Fix loot",
+    );
+    expect(text(<ThreadPreview message={reply} error={error} />)).toBe("Usage limit reached");
+  });
+});
 
 describe("thread row created time", () => {
   it("shows the creation age before the last-message time", () => {
