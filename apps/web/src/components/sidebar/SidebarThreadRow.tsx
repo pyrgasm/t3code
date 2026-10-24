@@ -98,7 +98,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-import { CreatedAndLastTime } from "./customRowLabels";
+import { CreatedAndLastTime, hasThreadPreview, ThreadPreview } from "./customRowLabels";
 import {
   AlarmClockFilledIcon,
   CircleAlertFilledIcon,
@@ -1647,6 +1647,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {runningSubagents}
       </SharedTooltipTrigger>
     ) : null;
+  const previewMessage = thread.source.latestVisibleMessage;
+  const previewError =
+    (status === "failed" || status === "limited") && thread.runtime?.lastError
+      ? {
+          text: thread.runtime.lastError,
+          usageLimit: thread.runtime.lastErrorClass === "usage_limit",
+        }
+      : null;
+  const showsPreview = hasThreadPreview(previewMessage, previewError);
   // The status takes the time's place, wherever the layout puts the time.
   const statusNode = pendingSync ? (
     <PendingSyncLabel />
@@ -1687,6 +1696,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </span>
         );
       case "branch":
+        if (token.form !== "compact" && showsPreview) {
+          return (
+            <span
+              className={cn(
+                "flex min-w-0 items-center text-secondary-label text-xs",
+                sidebarRowItemFlexClassName(token, titleStretches),
+              )}
+            >
+              <ThreadPreview message={previewMessage} error={previewError} />
+            </span>
+          );
+        }
         if (!checkoutThread.branch) return null;
         return token.form === "compact" ? (
           compactBranch
