@@ -6,6 +6,7 @@ import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { observeResize } from "~/lib/observeResize";
 import { AttachmentImage } from "../media/AttachmentImage";
 import { cancelDetachedImage } from "../media/cancelDetachedImage";
+import type { MediaActionSource } from "../media/MediaActions";
 import { FileSurfaceAction, FileSurfaceFailure } from "./fileSurfaceChrome";
 import { previewDownloadFailure, type PreviewFailure } from "./previewFailure";
 import { previewErrorText } from "./previewFailureMessages";
@@ -18,6 +19,7 @@ export default function PreviewImageContent(props: {
   readonly mimeType?: string;
   readonly onError?: (message: string) => void;
   readonly isLocalFile?: boolean;
+  readonly actionsSource?: MediaActionSource | undefined;
 }) {
   const m = useMessages();
   const gt = useGT();
@@ -214,7 +216,7 @@ export default function PreviewImageContent(props: {
                 src: natural.src,
                 name: props.name,
                 ...(props.mimeType ? { mimeType: props.mimeType } : {}),
-                actionsSource: {
+                actionsSource: props.actionsSource ?? {
                   kind: "image",
                   name: props.name,
                   src: props.src,

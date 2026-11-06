@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   openFile: vi.fn(),
   clipboard: vi.fn(),
   copyText: vi.fn(),
+  openInEditor: vi.fn(),
+  host: null as { revealLabel: string | undefined } | null,
   menuFinished: null as (() => void) | null,
 }));
 
@@ -31,6 +33,9 @@ vi.mock("../../localApi", () => ({
 }));
 vi.mock("../../state/assets", () => ({ assetEnvironment: { createUrl: {} } }));
 vi.mock("../../state/use-atom-query-runner", () => ({ useAtomQueryRunner: () => state.mint }));
+vi.mock("../../state/use-atom-command", () => ({ useAtomCommand: () => state.openInEditor }));
+vi.mock("../../state/shell", () => ({ shellEnvironment: { openInEditor: {} } }));
+vi.mock("./mediaHostActions", () => ({ mediaHostActionsAtom: () => "host-actions" }));
 vi.mock("../../state/session", () => ({
   environmentSession: { sessionStateAtom: (environmentId: string) => environmentId },
   readPreparedConnection: () => ({ httpBaseUrl: "https://host.test" }),
@@ -44,6 +49,7 @@ vi.mock("../../state/query", () => ({
 vi.mock("../../rpc/atomRegistry", () => ({
   appAtomRegistry: {
     get: (environmentId: string) => {
+      if (environmentId === "host-actions") return state.host;
       const session = state.sessions.get(environmentId);
       return session === undefined ? AsyncResult.initial() : AsyncResult.success(session);
     },
@@ -118,6 +124,8 @@ beforeEach(() => {
   state.showMenu.mockReset().mockResolvedValue(null);
   state.openFile.mockReset();
   state.copyText.mockReset().mockResolvedValue(true);
+  state.openInEditor.mockReset().mockResolvedValue(AsyncResult.success(undefined));
+  state.host = { revealLabel: "Reveal in File Explorer" };
   state.menuFinished = null;
   class TestClipboardItem {
     constructor(readonly items: Record<string, Promise<Blob>>) {}

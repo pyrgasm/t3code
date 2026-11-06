@@ -20,6 +20,7 @@ import { OpenMediaLink } from "../media/OpenMediaLink";
 import { MediaActions, type MediaActionSource, useMediaActions } from "../media/MediaActions";
 import type { AttachPreviewFile } from "../media/mediaContent";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
+import { MediaViewerActions } from "../media/MediaViewerActions";
 import { isContextMenuOpen } from "../../contextMenuFallback";
 import {
   SnapShotAccessibilityData,
@@ -186,7 +187,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
             : {}),
         }
       : previewItem;
-  const source: MediaActionSource = item?.actionsSource ?? {
+  const { onExpand: _alreadyExpanded, ...source }: MediaActionSource = item?.actionsSource ?? {
     kind: item?.type === "video" ? "video" : "image",
     name: item?.name ?? gt`Media`,
     src: item?.src ?? null,
@@ -399,6 +400,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                   <PencilIcon aria-hidden="true" />
                 </SharedTooltipTrigger>
               ) : null}
+              <MediaViewerActions key={index} source={actionsSource} />
               <Button
                 type="button"
                 ref={closeButtonRef}
