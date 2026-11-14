@@ -4,6 +4,7 @@ import {
   ForwardCompatibleArray,
   NonBlankString,
   NonNegativeInt,
+  ThreadId,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
@@ -188,6 +189,29 @@ export const UsageSummary = Schema.Struct({
   notModified: Schema.optional(Schema.Literal(true)),
 });
 export type UsageSummary = typeof UsageSummary.Type;
+
+export const ThreadUsageInput = Schema.Struct({
+  threadIds: Schema.Array(ThreadId).check(Schema.isMaxLength(200)),
+});
+export type ThreadUsageInput = typeof ThreadUsageInput.Type;
+
+/** A thread's spend over all its turns, priced at list rates, and its latest context use. */
+export const ThreadUsage = Schema.Struct({
+  threadId: ThreadId,
+  costUsd: Schema.Number,
+  /** Turns with token counts whose model has no known price; their tokens are not in costUsd. */
+  unpricedTurns: NonNegativeInt,
+  totals: UsageTokenTotals,
+  context: Schema.NullOr(
+    Schema.Struct({ usedTokens: NonNegativeInt, maxTokens: Schema.NullOr(NonNegativeInt) }),
+  ),
+});
+export type ThreadUsage = typeof ThreadUsage.Type;
+
+export const ThreadUsageResult = Schema.Struct({
+  threads: ForwardCompatibleArray(ThreadUsage),
+});
+export type ThreadUsageResult = typeof ThreadUsageResult.Type;
 
 export class UsageReadError extends Schema.TaggedError<UsageReadError>()("UsageReadError", {
   reason: Schema.Literals(["scanFailed", "invalidWindow"]),
