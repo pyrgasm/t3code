@@ -1000,6 +1000,7 @@ export function ThreadRelationshipsPanel(props: {
         childThread={childThread ?? undefined}
         parentProject={currentProject}
         childProject={project}
+        usageThread={{ environmentId: props.environmentId, threadId }}
       />
     ) : (
       <LineageTooltipContent title={threadTitle} hint={hint} />
