@@ -1,5 +1,6 @@
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { T, useGT } from "gt-react";
 import { memo } from "react";
 
 import { formatContextWindowTokens } from "~/lib/contextWindow";
@@ -23,6 +24,7 @@ export const ThreadStatsMeter = memo(function ThreadStatsMeter(props: {
   readonly modelLabel: string | null;
   readonly effortLabel: string | null;
 }) {
+  const gt = useGT();
   const { context, threadId } = props;
   const usage = useThreadUsage(
     threadId === null ? null : props.environmentId,
@@ -46,7 +48,7 @@ export const ThreadStatsMeter = memo(function ThreadStatsMeter(props: {
     percent !== null
       ? formatPercent(percent)
       : context !== null
-        ? formatContextWindowTokens(context.usedTokens)
+        ? formatContextWindowTokens(context.usedTokens, undefined)
         : null,
     totalCost !== null && totalCost > 0 ? formatUsd(totalCost) : null,
   ]
@@ -64,7 +66,7 @@ export const ThreadStatsMeter = memo(function ThreadStatsMeter(props: {
             size="sm"
             variant="ghost-muted"
             className="shrink-0"
-            aria-label={`Context and cost: ${label}`}
+            aria-label={gt`Context and cost: ${{ label }}`}
           >
             {context !== null ? (
               <svg viewBox="0 0 24 24" className="-rotate-90 size-4 shrink-0" aria-hidden="true">
@@ -112,11 +114,11 @@ export const ThreadStatsMeter = memo(function ThreadStatsMeter(props: {
           {context !== null ? (
             <>
               <StatRow
-                label="Context"
+                label={gt`Context`}
                 value={
                   maxTokens !== null
-                    ? `${formatContextWindowTokens(context.usedTokens)} / ${formatContextWindowTokens(maxTokens)}${percent !== null ? ` · ${formatPercent(percent)}` : ""}`
-                    : formatContextWindowTokens(context.usedTokens)
+                    ? `${formatContextWindowTokens(context.usedTokens, undefined)} / ${formatContextWindowTokens(maxTokens, undefined)}${percent !== null ? ` · ${formatPercent(percent)}` : ""}`
+                    : formatContextWindowTokens(context.usedTokens, undefined)
                 }
               />
               {percent !== null ? (
@@ -126,7 +128,7 @@ export const ThreadStatsMeter = memo(function ThreadStatsMeter(props: {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(percent)}
-                  aria-label="Context window usage"
+                  aria-label={gt`Context window usage`}
                 >
                   <div
                     className="h-full rounded-full"
@@ -137,20 +139,19 @@ export const ThreadStatsMeter = memo(function ThreadStatsMeter(props: {
             </>
           ) : null}
           {spend?.costUsd != null ? (
-            <StatRow label="Cost" value={`≈ ${formatUsd(spend.costUsd)}`} />
+            <StatRow label={gt`Cost`} value={`≈ ${formatUsd(spend.costUsd)}`} />
           ) : null}
           {spend?.subagentCostUsd != null ? (
-            <StatRow label="Subagent threads" value={`≈ ${formatUsd(spend.subagentCostUsd)}`} />
+            <StatRow label={gt`Subagent threads`} value={`≈ ${formatUsd(spend.subagentCostUsd)}`} />
           ) : null}
           {spend !== null && spend.unpricedTurns > 0 ? (
             <div className="text-pretty text-secondary-label">
-              {spend.unpricedTurns === 1 ? "1 turn" : `${spend.unpricedTurns} turns`} on a model
-              without a known price are not counted.
+              {gt`Turns on a model without a known price are not counted: ${{ count: spend.unpricedTurns }}.`}
             </div>
           ) : null}
           {spend?.costUsd != null ? (
             <div className="text-pretty text-secondary-label">
-              API list prices for this thread's tokens, built-in subagents included.
+              <T>API list prices for this thread's tokens, built-in subagents included.</T>
             </div>
           ) : null}
           {context?.autoCompactThreshold != null && context.autoCompactThreshold > 0 ? (
