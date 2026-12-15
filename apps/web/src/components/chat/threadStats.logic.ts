@@ -40,10 +40,10 @@ export function formatContextUse(context: {
   readonly usedTokens: number;
   readonly maxTokens: number | null;
 }): string {
-  const used = formatContextWindowTokens(context.usedTokens);
+  const used = formatContextWindowTokens(context.usedTokens, undefined);
   if (context.maxTokens === null || context.maxTokens <= 0) return used;
   const percent = Math.min(100, (context.usedTokens / context.maxTokens) * 100);
-  return `${used} / ${formatContextWindowTokens(context.maxTokens)} (${formatPercent(percent)})`;
+  return `${used} / ${formatContextWindowTokens(context.maxTokens, undefined)} (${formatPercent(percent)})`;
 }
 
 export function formatPercent(value: number): string {
@@ -70,7 +70,7 @@ export function subagentStatsLine(input: {
 }): string {
   const parts = [input.modelLabel, formatEffort(input.effort)];
   if (input.usage?.context) {
-    parts.push(`${formatContextWindowTokens(input.usage.context.usedTokens)} ctx`);
+    parts.push(`${formatContextWindowTokens(input.usage.context.usedTokens, undefined)} ctx`);
   }
   if (input.usage && input.usage.costUsd > 0) parts.push(formatUsd(input.usage.costUsd));
   return parts.filter(Boolean).join(" · ");

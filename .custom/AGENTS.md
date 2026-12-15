@@ -21,7 +21,7 @@ When the user asks for a feature or fix, they want it in their app. They do not 
    (`git rebase --skip`).
 2. Build the change as one focused commit on `custom`, with a conventional title. Run the
    targeted tests, lint and typecheck for what you touched. The build's own gate is
-   `vp run --filter @t3tools/web typecheck`.
+   `npx effect-tsgo tsrs --noEmit` in `apps/web`.
 3. Push with `git push --force-with-lease origin custom`. The rebase rewrites history,
    so a plain push fails.
 4. Tell the user the build takes about 4 minutes (10 when the resource monitor
@@ -62,7 +62,7 @@ watcher leaves it to the user.
    Then fetch upstream and rebase onto the newest nightly as in step 1 above. Resolve
    conflicts by keeping upstream's direction and re-applying our intent. Drop a commit only
    when upstream already does the same thing. Never drop one because it is hard.
-4. Run the build's gates locally: `vp run --filter @t3tools/web typecheck` and the two "Test
+4. Run the build's gates locally: `npx effect-tsgo tsrs --noEmit` in `apps/web` and the two "Test
    custom … features" commands from the workflow. All must pass before you push.
    A fresh worktree has no `node_modules` and `vp` may not be on PATH: run
    `C:/Users/user/Documents/Development/t3code/node_modules/.bin/vp.cmd i` first and use
