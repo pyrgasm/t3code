@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - reads the upstream files that carry the wiring.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- reads the upstream files that carry the wiring.
 import * as NodeFS from "node:fs";
 import { ThreadId, TurnItemId, type ServerConfig } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
@@ -92,7 +92,7 @@ describe("media host actions", () => {
       /attachmentImageActionsSource\(ctx\.activeThreadEnvironmentId, image\)/,
     );
     expect(read("../ChatMarkdown.tsx")).toMatch(/expandOnClick=\{expandOnClick\}/);
-    expect(read("../files/AttachmentFilePreview.tsx")).toMatch(/hostFile\.revealOnHost/);
+    expect(read("../files/AttachmentFilePreview.tsx")).toMatch(/hostFile\.openOnHost/);
     expect(read("../files/FilePreviewPanel.tsx")).toMatch(/actionsSource=\{actionsSource\}/);
   });
 });
