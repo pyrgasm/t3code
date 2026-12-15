@@ -157,8 +157,10 @@ jobs:
         if: steps.resource_monitor_cache.outputs.cache-hit != 'true'
         run: cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target x86_64-pc-windows-msvc
 
+      # Upstream dropped the per-package typecheck script; this is the checker its CI runs.
       - name: Typecheck web
-        run: vp run --filter @t3tools/web typecheck
+        working-directory: apps/web
+        run: npx effect-tsgo tsrs --noEmit
 
       - name: Test custom features
         working-directory: apps/web
