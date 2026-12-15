@@ -230,7 +230,7 @@ export function MediaVideoPlayer({
                   type="button"
                   size="icon-xs"
                   variant="overlay"
-                  aria-label={label ? gt("Open {name} preview", { name: label }) : gt("Open video preview")}
+                  aria-label={label ? gt`Open ${{ name: label }} preview` : gt`Open video preview`}
                   onClick={(event) => {
                     event.stopPropagation();
                     expand();
@@ -240,7 +240,7 @@ export function MediaVideoPlayer({
             >
               <Maximize2Icon />
             </TooltipTrigger>
-            <TooltipPopup side="top">{gt("Open preview")}</TooltipPopup>
+            <TooltipPopup side="top">{gt`Open preview`}</TooltipPopup>
           </Tooltip>
         </span>
       ) : null}

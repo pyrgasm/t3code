@@ -8,15 +8,18 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
+import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
 import * as HtmlRender from "./HtmlRender.ts";
 
 const layerTest = HtmlRender.layer.pipe(
+  Layer.provideMerge(ThreadViewers.layer),
   Layer.provide(
     Layer.succeed(
       PreviewBrowser.PreviewBrowser,
       PreviewBrowser.PreviewBrowser.of({
-        executable: Effect.die("This test has no preview browser."),
+        // Preparing HTML never launches the browser.
+        executable: Effect.succeed("/no-preview-browser"),
         installed: Effect.succeedNone,
       }),
     ),
@@ -45,6 +48,7 @@ describe("HtmlRender local videos", () => {
 
       const prepared = yield* htmlRender.prepare(
         `<video muted controls src="${mp4}"></video><video><source src='${webm}'></video>`,
+        true,
       );
 
       expect(prepared).toContain(`src="data:video/mp4;base64,${Base64.encode(MP4)}"`);
@@ -53,7 +57,9 @@ describe("HtmlRender local videos", () => {
 
       const secret = path.join(directory, "secret.mp4");
       yield* fileSystem.writeFileString(secret, "API_KEY=abc123 and more text");
-      const error = yield* htmlRender.prepare(`<video src="${secret}"></video>`).pipe(Effect.flip);
+      const error = yield* htmlRender
+        .prepare(`<video src="${secret}"></video>`, true)
+        .pipe(Effect.flip);
       expect(error._tag === "HtmlRenderImagesNotFoundError" && error.paths).toEqual([secret]);
     }).pipe(Effect.provide(layerTest)),
   );
