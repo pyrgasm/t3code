@@ -160,7 +160,7 @@ jobs:
       # Upstream dropped the per-package typecheck script; this is the checker its CI runs.
       - name: Typecheck web
         working-directory: apps/web
-        run: npx effect-tsgo tsrs --noEmit
+        run: node ../../node_modules/@effect/tsgo/dist/effect-tsgo.cjs tsrs --noEmit
 
       - name: Test custom features
         working-directory: apps/web
