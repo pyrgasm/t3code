@@ -177,15 +177,21 @@ jobs:
         run: vp run build:desktop
 
       # Upstream packages Windows on Linux, where afterPack skips the server compile cache. We
-      # package on Windows, so its files (one per server chunk, 84 in Dec 2026) land in the payload
-      # too and push it past upstream's 80-file limit. Leave room for them; still catches a real leak.
+      # package on Windows, so its files (one per server chunk loaded at startup, plus a manifest)
+      # land in the payload and push it past upstream's 80-file limit. Upstream keeps splitting the
+      # server (84 cached files, then ~237 of 526 chunks in Dec 2026), so add the chunk count to 80
+      # as an upper bound. A real leak (unpacked node_modules) is thousands of files and still fails.
       - name: Allow for the compile cache in the Windows file limit
         shell: bash
         run: |
           set -euo pipefail
           f=scripts/build-desktop-artifact.ts
-          sed -i 's/^export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 80;$/export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 200;/' "$f"
-          grep -q '^export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 200;$' "$f" \
+          chunks=$(find apps/server/dist -maxdepth 1 -name '*.mjs' | wc -l)
+          (( chunks > 0 )) || { echo "no server chunks in apps/server/dist; revisit this step" >&2; exit 1; }
+          limit=$((80 + chunks + 1))
+          echo "server chunks: $chunks, Windows file limit: $limit"
+          sed -i "s/^export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 80;\$/export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = $limit;/" "$f"
+          grep -q "^export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = $limit;\$" "$f" \
             || { echo "upstream changed WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT; revisit this step" >&2; exit 1; }
 
       - name: Build installer
